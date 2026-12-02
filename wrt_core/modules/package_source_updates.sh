@@ -386,6 +386,75 @@ update_package() {
     fi
 }
 
+# 依据机型 deconfig 的 CONFIG_TARGET_* 推断 Go 的 GOARCH；未知则返回非零。
+wolplus_target_goarch() {
+    local cfg="$BASE_PATH/deconfig/${BUILD_VARIANT}.config"
+    [ -f "$cfg" ] || return 1
+    if grep -qE '^CONFIG_TARGET_x86_64=y|^CONFIG_TARGET_x86\.x86_64=y' "$cfg"; then
+        echo amd64
+        return 0
+    fi
+    if grep -qE '^CONFIG_TARGET_(ramips|ath79|lantiq)(_|=)' "$cfg"; then
+        echo mipsle
+        return 0
+    fi
+    if grep -qE '^CONFIG_TARGET_(ipq40xx|kirkwood|orion)(_|=)' "$cfg"; then
+        echo arm
+        return 0
+    fi
+    if grep -qE '^CONFIG_TARGET_(qualcommax|mediatek|armsr|airoha|ipq806x|bcm27xx_bcm2711)(_|=)' "$cfg"; then
+        echo arm64
+        return 0
+    fi
+    return 1
+}
+
+# 方式一：在源码 clone 后按当前机型架构现编 wol-rdp-login（纯 Go，无需 Docker）。
+# 任何一步不满足都只警告并跳过，固件退化为无 RDP 登录组件，不阻断构建。
+build_wolplus_rdp_login() {
+    local pkg_dir="$1"
+    local cfg="$BASE_PATH/deconfig/${BUILD_VARIANT}.config"
+    local out="$pkg_dir/root/usr/share/wolplus/wol-rdp-login"
+    local goarch gobin
+
+    if [ ! -d "$pkg_dir/wol-rdp-go" ] || [ ! -f "$cfg" ]; then
+        return 0
+    fi
+    if ! grep -q '^CONFIG_PACKAGE_luci-app-wolplus=y' "$cfg"; then
+        echo "luci-app-wolplus 未启用，跳过 wol-rdp-login 编译"
+        return 0
+    fi
+    if ! goarch=$(wolplus_target_goarch); then
+        echo "警告：无法从 ${BUILD_VARIANT} 推断 GOARCH，跳过 wol-rdp-login 编译" >&2
+        return 0
+    fi
+
+    gobin=$(command -v go 2>/dev/null || true)
+    if [ -z "$gobin" ] && [ -x /usr/local/go/bin/go ]; then
+        gobin=/usr/local/go/bin/go
+    fi
+    if [ -z "$gobin" ]; then
+        sudo -n apt-get install -y -qq golang-go >/dev/null 2>&1 || apt-get install -y -qq golang-go >/dev/null 2>&1 || true
+        gobin=$(command -v go 2>/dev/null || true)
+    fi
+    if [ -z "$gobin" ]; then
+        echo "警告：构建机没有 go 且安装失败，跳过 wol-rdp-login 编译" >&2
+        return 0
+    fi
+
+    echo "正在编译 wol-rdp-login (linux/$goarch)..."
+    mkdir -p "$(dirname "$out")"
+    if ! ( cd "$pkg_dir/wol-rdp-go" && \
+           CGO_ENABLED=0 GOOS=linux GOARCH="$goarch" GOTOOLCHAIN=local \
+           timeout 900 "$gobin" build -trimpath -ldflags "-s -w" -o "$out" . ); then
+        rm -f "$out"
+        echo "警告：wol-rdp-login 编译失败，固件将不含 RDP 登录组件" >&2
+        return 0
+    fi
+    chmod 755 "$out"
+    echo "wol-rdp-login 编译完成：linux/$goarch $(du -h "$out" | cut -f1)"
+}
+
 update_wolplus() {
     local repo_url="https://github.com/lymwhen/luci-app-wolplus.git"
     local dst_path="$(get_custom_feed_worktree_dir)/luci-app-wolplus"
@@ -403,6 +472,8 @@ update_wolplus() {
     rm -rf "$dst_path"
     rm -rf "$tmp_dir/.git"
     mv "$tmp_dir" "$dst_path"
+
+    build_wolplus_rdp_login "$dst_path"
 
     echo "luci-app-wolplus 更新完成"
 }
