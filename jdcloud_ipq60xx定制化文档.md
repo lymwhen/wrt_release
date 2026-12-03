@@ -244,6 +244,23 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 ---
 
 ## 变更记录
+### 2026-12-03：合并 upstream/main e6f909a（14 提交，11-19 ~ 12-01）
+
+- 上游要点：构建模块重构（package_source_updates.sh→source_sync.sh、新增 default_settings.sh/lib）、
+  deconfig 统一 common 目录并拆分 usb/emmc/nssppe 片段、CI 缓存按源标识共享 + 自动清理工作流、
+  新增 philips_ly1800_libwrt 机型、**重新启用 fix_rust_compile_error**（即上文 x64 host rust 404
+  的上游修复，随本次合并自动带入，无需另行处理）。
+- 本项目适配（合并提交 26ec87a）：
+  - build.sh 采用上游 BUILD_ROOT 传参，保留第 5 参 `$Dev`（wolplus 的 GOARCH 注入依赖 BUILD_VARIANT）；
+  - custom_feed/feed_fixes/verify 采纳上游清单（quickstart→netwiz、tcping 改由 passwall 直接源同步）；
+  - compile_base 采纳上游 vlmcsd=y，保留本项目 luci-app-wol=n（与 wolplus 二选一）；
+  - 非 mini 的 jdcloud_ipq60xx_immwrt.ini 采纳上游新片段集合 nssppe,usb,emmc,docker_deps,proxy；
+  - nowifi 分支逻辑移植到上游新 default_settings.sh，`992_remove-wifi-uci.sh` 迁至
+    `wrt_core/files/uci-defaults/`；992_set-wifi-uci.sh 同时保留上游 hotplug 就绪守卫与
+    本项目 has_custom_wifi 守卫；
+  - wolplus 集成的片段路径随目录统一改指 `deconfig/common/`，`wolplus.config` 片段经目录改名并入。
+- 验证：全部 shell 语法检查通过；上游新增 tests/build_config.sh 等测试全 PASS；
+  仿真 nowifi_mini 与 philips_ly1800_libwrt+fragment 场景 wol-rdp-login 注入正常。
 ### 2026-12-03：wolplus 端到端刷机验证与 add_fragments 支持
 
 - 新增 `deconfig/fragments/wolplus.config`：任意机型可经 `add_fragments=wolplus` 启用 WolPlus，
