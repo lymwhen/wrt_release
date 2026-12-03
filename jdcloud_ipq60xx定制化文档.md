@@ -244,6 +244,17 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 ---
 
 ## 变更记录
+### 2026-12-03：wolplus 端到端刷机验证与 add_fragments 支持
+
+- 新增 `deconfig/fragments/wolplus.config`：任意机型可经 `add_fragments=wolplus` 启用 WolPlus，
+  `build_wolplus_rdp_login()` 已支持识别 `ADD_CONFIG_FRAGMENTS` 环境变量（commit 605a31e）。
+- **端到端验证通过**：RE-SS-01 真机刷入 run 46926138908 的 mini 固件（`luci-app-wolplus 2.2-20261203`，
+  Go 版 wol-rdp-login 由 CI 自动注入），rtoken、rapi、NLA 会话创建功能全部正常。
+- **amd64 分支 CI 验证**：run 47016237587（x64_immwrt + wolplus fragment）日志确认注入成功
+  （`linux/amd64 5.1M`）；该 run 最终失败原因为 x64 配置下 host rustc-1.96.0 工具链编译错误
+  （update.sh 中长期注释的 `fix_rust_compile_error` 相关），与 wolplus 集成无关，另行处理。
+- **操作教训**：固件请从 Actions run 页面底部 Artifacts 下载（zip 名含构建日期）；
+  GitHub Releases 页面条目可能严重过时（误刷 11-15 release 时 wolplus 回退为 feed 版 2.0、无 rtoken 功能）。
 
 ### 2026-12-03：wolplus RDP 登录组件改为 CI 现编注入（方式一）
 
