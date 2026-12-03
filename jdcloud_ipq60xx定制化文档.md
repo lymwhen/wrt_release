@@ -245,6 +245,26 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 
 ## 变更记录
 
+### 2026-12-03：wolplus RDP 登录组件改为 CI 现编注入（方式一）
+
+**变更内容**：
+- `wrt_core/modules/package_source_updates.sh`：`update_wolplus()` 克隆源码后新增
+  `build_wolplus_rdp_login()`——按机型 deconfig 的 `CONFIG_TARGET_*` 推断 GOARCH，
+  以 `CGO_ENABLED=0 go build` 现场编译 luci-app-wolplus 内置的 Go 版 RDP 登录组件
+  （wol-rdp-go），产物注入 `root/usr/share/wolplus/wol-rdp-login`；
+  无 go / 架构未知 / 编译失败时仅警告跳过，不阻断固件构建。
+- `.github/workflows/build_wrt.yml`：补充 `jdcloud_ipq60xx_immwrt_mini`、
+  `jdcloud_ipq60xx_immwrt_nowifi_mini` 机型选项（与 release_wrt.yml 对齐）。
+- 依赖的上游改动（lymwhen/luci-app-wolplus 6977d60）：新增 Go 实现（grdp，纯交叉编译、
+  覆盖 mips 等 Rust+ring 编不了的架构），`LUCI_PKGARCH` 恢复 `all`，postinst 移至
+  `include luci.mk` 之前修复被 buildroot 忽略的问题；Rust 版保留可用。
+
+**验证**：Actions run 46926138908（mini，无缓存冷构建）success，注入日志 `linux/arm64 4.7M`（8 秒）；
+京东云亚瑟真机替换后 NLA 会话创建回归成功。
+
+**影响范围**：仅 jdcloud_ipq60xx mini 两个配置启用了 luci-app-wolplus，其余机型行为不变；
+RDP 登录组件自此随机型架构自动构建，不再依赖人工提交二进制。
+
 ### 2026-11-15：合并 upstream/main 63703f9
 
 - 合并上游 `545dfed` 与 `63703f9`，无冲突
