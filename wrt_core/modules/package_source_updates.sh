@@ -420,7 +420,19 @@ build_wolplus_rdp_login() {
     if [ ! -d "$pkg_dir/wol-rdp-go" ] || [ ! -f "$cfg" ]; then
         return 0
     fi
-    if ! grep -q '^CONFIG_PACKAGE_luci-app-wolplus=y' "$cfg"; then
+    local enabled=0
+    grep -q '^CONFIG_PACKAGE_luci-app-wolplus=y' "$cfg" && enabled=1 || true
+    # ADD_CONFIG_FRAGMENTS（build.sh 同名环境变量）里追加的片段也要认
+    if [ "$enabled" -eq 0 ] && [ -n "${ADD_CONFIG_FRAGMENTS:-}" ]; then
+        local frag IFS
+        IFS=','
+        for frag in ${ADD_CONFIG_FRAGMENTS}; do
+            frag=${frag// /}
+            [ -n "$frag" ] && [ -f "$BASE_PATH/deconfig/fragments/$frag.config" ] || continue
+            grep -q '^CONFIG_PACKAGE_luci-app-wolplus=y' "$BASE_PATH/deconfig/fragments/$frag.config" && { enabled=1; break; }
+        done
+    fi
+    if [ "$enabled" -eq 0 ]; then
         echo "luci-app-wolplus 未启用，跳过 wol-rdp-login 编译"
         return 0
     fi
