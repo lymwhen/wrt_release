@@ -65,6 +65,16 @@ update_maofan() {
     mv "$tmp_dir/packages/luci-app-maofan" "$dst_app_path"
     mv "$tmp_dir/packages/maofan-data" "$dst_data_path"
     mv "$tmp_dir/packages/maofan-stun" "$dst_stun_path"
+
+    # 上游仓库将 root/etc/init.d/maofan-collector 记录为 100644，而包内安装用的是
+    # $(CP) ./root/.（保留源权限），因此源码构建出的 ipk 里该脚本不可执行，
+    # procd 报 Permission denied、采集器既不启动也不开机自启，看板全部统计失效。
+    # 官方 release ipk 由 scripts/build-ipk.py 修正过权限，源码构建需自行补齐。
+    chmod 755 "$dst_data_path/root/etc/init.d/maofan-collector"
+    if [ ! -x "$dst_data_path/root/etc/init.d/maofan-collector" ]; then
+        echo "错误：maofan-collector 启动脚本不可执行" >&2
+        exit 1
+    fi
     rm -rf "$tmp_dir"
 
     echo "MaoFan 主题和仪表盘更新完成"

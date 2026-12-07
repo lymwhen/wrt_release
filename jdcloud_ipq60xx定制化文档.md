@@ -253,6 +253,25 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 
 ## 变更记录
 
+### 2026-12-07：修复 MaoFan 源码构建丢失 init.d 可执行位
+
+- 现象：真机刷入 nowifi_mini 新固件后，看板流量统计全空，`/etc/init.d/maofan-collector status`
+  返回 `rc=126 Permission denied`，采集器未启动且未开机自启，`/tmp/maofan*` 历史文件不存在。
+- 根因：上游仓库把 `packages/maofan-data/root/etc/init.d/maofan-collector` 记录为 git 模式
+  `100644`（同目录其它脚本均为 `100755`）。`maofan-data/Makefile` 用 `$(CP) ./root/.` 安装，
+  `CP` 保留源权限，故源码构建出的 ipk 内该脚本不可执行；而官方 release ipk 由
+  `scripts/build-ipk.py` 打包时修正过权限，所以手工安装 release 包时一切正常。
+- 修复：`update_maofan()` 在移入包目录后 `chmod 755` 该脚本，并加 `[ ! -x ]` 守卫，
+  权限异常时直接终止构建，避免产出静默失效的固件。
+- 同时确认的刷机注意事项：新固件 `/rom/etc/config/firewall` 已带上上游新默认值
+  `flow_offloading=1 / flow_offloading_hw=1`，但因本次 `sysupgrade` 保留了旧配置，
+  实际生效的 `/etc/config/firewall` 仍是 `0/0`，硬件加速因此显示为“未开启”。
+  凡依赖上游默认值的行为，验证时都要对比 `/rom/etc/config/*` 与 `/etc/config/*`。
+- 附带发现：切到 `owrt` 分支后有线路径由 NSS-ECM 改为 PPE（新增 `qca_ppe`、`qca-ppe-qos`、
+  `luci-app-qca-ppe-qos`，不再有 `kmod-qca-nss-ecm`/`kmod-qca-mcs`/`kmod-qca-nss-drv*`），
+  内核 `6.18.55 -> 6.18.60`。实测在临时表中使用 `flags offload` 可被内核接受，
+  即硬件卸载后端可用。
+
 ### 2026-12-07：默认主题由 Vantage 替换为 MaoFan（猫点饭）
 
 - 主题源由 `anothaDev/luci-theme-vantage` 换为 `huladabang/luci-theme-maofan`（v1.2.0），

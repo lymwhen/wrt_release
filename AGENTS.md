@@ -78,6 +78,7 @@ wrt_core/deconfig/
 - **源码跟踪必须一致**: `REPO_URL`、`REPO_BRANCH`、`BUILD_DIR` 等源码定位字段必须与完整版相同，**禁止** mini 版单独锁定分支或 tag
 - **允许差异的字段**: 仅 `CONFIG_FRAGMENTS` 与软件包增删（`CONFIG_PACKAGE_*=n`、`CONFIG_TARGET_DEVICE_PACKAGES_*`）
 - **跟进上游时检查行为翻转**: 上游默认值变更（如 firewall4 的 flow offloading、NSS/PPE 开关）会同时影响所有变体，需在定制化文档中记录并逐变体验证
+- **保留配置会屏蔽新默认值**: `sysupgrade` 保留配置时，`/etc/config/*` 沿用旧值，新镜像 `/rom/etc/config/*` 的默认值不会生效。验证上游默认值翻转必须对比 `/rom` 与实际配置，或改用不保留配置的刷机
 
 **背景**: `main` 与 `owrt` 等分支并非简单的新旧关系，长期分叉会导致内核补丁、上游默认配置与驱动基线静默漂移。曾出现 mini 版锁 `REPO_BRANCH=main`、完整版用 `owrt` 的情况，已统一为跟随完整版。
 
