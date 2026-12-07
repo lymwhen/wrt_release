@@ -87,8 +87,10 @@ sync_sparse_packages_to_feed_dir() {
             cp "$ROOT/tests/fixtures/cups.Makefile" "$target/$pkg/Makefile"
         fi
     done
-    make_package luci-theme-vantage "$target/luci-theme-vantage"
-    make_package luci-app-vantage "$target/luci-app-vantage"
+    make_package luci-theme-maofan "$target/luci-theme-maofan"
+    make_package luci-app-maofan "$target/luci-app-maofan"
+    make_package maofan-data "$target/maofan-data"
+    make_package maofan-stun "$target/maofan-stun"
 }
 
 cd "$BUILD_DIR"

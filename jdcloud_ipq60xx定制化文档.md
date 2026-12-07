@@ -131,19 +131,25 @@ wrt_release/
 **未引入的片段**:
 - `docker_deps.config` - Docker 依赖配置（按精简原则不引入）
 
-**compilecfg 文件更新**:
+**compilecfg 文件现状**（三个变体的源码定位字段必须完全一致，见 AGENTS.md「变体一致性原则」）:
+
 ```ini
-# jdcloud_ipq60xx_immwrt.ini
+# jdcloud_ipq60xx_immwrt.ini（完整版）
 REPO_URL=https://github.com/VIKINGYFY/immortalwrt.git
-REPO_BRANCH=main
+REPO_BRANCH=owrt
+BUILD_DIR=imm-nss
+CONFIG_FRAGMENTS=nssppe,usb,emmc,docker_deps,proxy
+
+# jdcloud_ipq60xx_immwrt_mini.ini（精简版）
+REPO_URL=https://github.com/VIKINGYFY/immortalwrt.git
+REPO_BRANCH=owrt
 BUILD_DIR=imm-nss
 CONFIG_FRAGMENTS=nss,proxy
-```
 
-无 WiFi 版本使用：
-
-```ini
-# jdcloud_ipq60xx_immwrt_nowifi_mini.ini
+# jdcloud_ipq60xx_immwrt_nowifi_mini.ini（无 WiFi 精简版）
+REPO_URL=https://github.com/VIKINGYFY/immortalwrt.git
+REPO_BRANCH=owrt
+BUILD_DIR=imm-nss
 CONFIG_FRAGMENTS=nss_nowifi,proxy
 ```
 
@@ -188,10 +194,12 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 - `quickstart`、`luci-app-quickstart`、`luci-app-store`、`luci-app-istorex` - 保留现有软件包源和修复逻辑
 
 #### 主题调整
-- 默认主题由 Argon 切换为 Vantage
-- 使用 `anothaDev/luci-theme-vantage` 提供 `luci-theme-vantage` 与 `luci-app-vantage`
+- 默认主题由 Argon 切换为 Vantage，2026-12-07 起再切换为 MaoFan（猫点饭）
+- 使用 `huladabang/luci-theme-maofan` 提供 `luci-theme-maofan`、`luci-app-maofan`、`maofan-data`、`maofan-stun` 四个包
+- 主题激活由 `wrt_core/files/uci-defaults/993_set-maofan-theme` 在首次启动时完成（构建中已移除 bootstrap 主题，出厂 `mediaurlbase` 会悬空）
+- 不再使用 base-files `etc/init.d/boot` 迁移补丁；`luci-theme-vantage-bootstrap-migration.patch` 与 `luci-theme-vantage-padavanonly-migration.patch` 已删除
 - 移除 Argon 主题源、`luci-app-argon-config` 和 `990_set_argon_primary`
-
+- 移除 Vantage 主题源与 `update_vantage()`，`THEME_SET` 现为 `maofan`
 #### 不引入的软件包
 - 不引入 `luci-app-netwiz` 和 `luci-i18n-netwiz-zh-cn`
 - 不同步 `huchd0/luci-app-netwiz`，避免替换现有 quickstart/store/istorex 定制
@@ -211,7 +219,7 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 - **WiFi 版本**: 安装 `992_set-wifi-uci.sh`，执行 `/sbin/wifi config` 重新探测 Radio，并按设备型号自动填充 SSID、加密方式和 Radio 参数。
 - 使用 `sysupgrade` 保留配置时也支持互刷；无需强制使用 `-n` 清空全部配置。
 
-无 WiFi 版本仍保留 `rpcd-mod-iwinfo` 和 `ucode-mod-nl80211` 等 Vantage 运行依赖，但不会安装无线驱动、无线固件或 hostapd/wpa_supplicant，也不会生成无线配置。
+无 WiFi 版本仍保留 `rpcd-mod-iwinfo` 和 `ucode-mod-nl80211` 等主题运行依赖，但不会安装无线驱动、无线固件或 hostapd/wpa_supplicant，也不会生成无线配置。
 
 #### 无 WiFi 版本减少的软件包
 
@@ -244,6 +252,79 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 ---
 
 ## 变更记录
+
+### 2026-12-07：默认主题由 Vantage 替换为 MaoFan（猫点饭）
+
+- 主题源由 `anothaDev/luci-theme-vantage` 换为 `huladabang/luci-theme-maofan`（v1.2.0），
+  `wrt_core/modules/luci_fixes.sh` 的 `update_vantage()` 重写为 `update_maofan()`：克隆后从仓库
+  `packages/` 子目录取包（Vantage 是仓库根目录），并校验主题 CSS、`menu-maofan.js` 与
+  ucode 模板目录齐全后落入 `feeds/luci/themes/` 与 `feeds/luci/applications/`。
+- 新增软件包（4 个）：
+
+  **软件包名称**: `luci-theme-maofan`
+  **作用**: LuCI 主题模板与 CSS（header/footer/sysauth ucode 模板、登录页、深浅模式、移动端样式）
+  **风险点**: 非 OpenWrt/ImmortalWrt 官方包，独立仓库发版，跟进依赖上游作者；卸载脚本 `postrm`
+  会在移除时把 `mediaurlbase` 重置回 bootstrap/argon
+  **可能的冲突**: 与 `luci-theme-vantage`/`luci-app-vantage` 功能重叠，本项目已移除后者
+
+  **软件包名称**: `luci-app-maofan`
+  **作用**: 家庭网络仪表盘前端（看板视图、菜单、ACL），依赖 `luci-base` + `maofan-data`
+  **风险点**: 自绘侧栏 `menu-maofan.js` 会改变原生菜单呈现方式
+  **可能的冲突**: 与其它主题自带 dashboard 冲突；与 `luci-app-vantage` 的 dashboard 互斥
+
+  **软件包名称**: `maofan-data`
+  **作用**: ucode 遥测采集器 + NAT 探测 + 静态 IP 后端，开机自启 `maofan-collector`
+  **风险点**: 常驻进程实测约占单核 3.6%（四核总 0.9%）、RSS 约 2MB；默认 `wallpaper_mode=bing`、
+  `update_check=1`、`auto_nat=1` 会产生到 cn.bing.com / mao.fan / stun6.gou.fan 的外联；
+  每 6 小时最多写一次 `/etc/maofan/daily-stats.json`（约 1.3KB）
+  **可能的冲突**: 与硬件流卸载（NSS/PPE）互斥——被卸载的流量绕过 conntrack 字节计数，
+  导致按设备与近 7 天流量统计偏低；依赖 `nf_conntrack_acct=1`（本项目固件默认已开启）
+
+  **软件包名称**: `maofan-stun`
+  **作用**: 单文件纯 C 的 RFC 5780 NAT 类型探测工具，供看板 NAT 卡片本地检测
+  **风险点**: 随 `auto_nat=1` 每 12 小时向外部 STUN 服务器发起探测；如不需要可关闭 `auto_nat`
+  **可能的冲突**: 无（`maofan-data` 未将其列为依赖，缺失时看板降级为在线检测链接）
+
+- 移除软件包：
+
+  **软件包名称**: `luci-theme-vantage`、`luci-app-vantage`
+  **作用**: 此前的默认主题与 dashboard
+  **移除原因**: 按需求替换为 MaoFan 主题
+  **影响范围**: 旧固件保留配置升级到新固件时，`luci.main.mediaurlbase` 仍指向已不存在的
+  `/luci-static/vantage`，由 `993_set-maofan-theme` 在首次启动改写回 MaoFan
+
+- 工程改动清单：`wrt_core/update.sh`（`THEME_SET=maofan`、调用 `update_maofan`）、
+  `wrt_core/modules/luci_fixes.sh`、`wrt_core/modules/feeds.sh`（feeds install 四个包）、
+  `wrt_core/modules/default_settings.sh`（安装 993 脚本）、`wrt_core/modules/lib/common.sh`
+  （运行时文件校验清单加入 993）、新增 `wrt_core/files/uci-defaults/993_set-maofan-theme`、
+  `compile_base.config` 与 mini/nowifi_mini 配置各 1 行换 4 行、
+  `tests/runtime_files.sh` 与 `tests/feed_index.sh` 同步、删除两个 Vantage 迁移补丁。
+- 影响范围：`compile_base.config` 为全机型基础配置，本次主题替换对**所有机型**生效，
+  非仅 jdcloud_ipq60xx。
+- 验证：shell 语法检查与 `tests/runtime_files.sh` 通过情况见提交说明；真机 MaoFan v1.2.0
+  已在 RE-SS-01 上完成 ipk 安装验证（46 页面扫描与 Vantage 基线一致、console 无报错）。
+
+### 2026-12-07：统一 mini 变体的上游源码分支（main -> owrt）
+
+- `jdcloud_ipq60xx_immwrt_mini.ini`、`jdcloud_ipq60xx_immwrt_nowifi_mini.ini` 的 `REPO_BRANCH`
+  由 `main` 改为 `owrt`，与完整版 `jdcloud_ipq60xx_immwrt.ini` 对齐。仅改字段值，文件字节数不变。
+- 原因：`VIKINGYFY/immortalwrt` 的 `main` 分支自 2026-10-15（`f9b0ce7`，即当前 mini 固件的构建基线）
+  后停止更新，落后 `owrt` 2159 个提交、同时含 535 个 `owrt` 已不存在的旧 QCA 提交。mini 版继续
+  锁 `main` 会与完整版在内核补丁、驱动基线、上游默认配置上静默分叉。
+- 规范落地：AGENTS.md 新增「核心原则 4. 变体一致性原则」——mini 版仅允许在完整版基础上精简
+  驱动与组件；`REPO_URL`/`REPO_BRANCH`/`BUILD_DIR` 必须跟随完整版，差异只允许出现在
+  `CONFIG_FRAGMENTS` 与软件包增删。
+- 同步修正本文档「1. 配置片段系统跟进」小节：原记录 `REPO_BRANCH=main` +
+  `CONFIG_FRAGMENTS=nss,proxy` 与完整版实际内容（`owrt` + `nssppe,usb,emmc,docker_deps,proxy`）
+  不符，属 2026-12-03 采纳上游新片段集合后未回写的遗留。
+- **待观察的行为翻转**：`owrt` 分支上 firewall4 的 `002-default-enable-fullcone.patch` 已于
+  2026-11-11 将默认值由 `flow_offloading=0 / flow_offloading_hw=0` 改为 `1 / 1`，即切换分支后
+  **下次构建起三个变体都会默认开启硬件流卸载（NSS/PPE）**。被卸载的流量绕过内核 conntrack
+  字节计数，而本机构建不具备硬件侧计数回写能力（`ecm.ko` 内无 conntrack sync / acct 相关符号，
+  `qca_nss_drv` 参数中亦无对应开关），故看板的按设备速率、今日与近 7 天流量将明显偏低。
+  若需保留统计精度，应新增 uci-defaults 显式关闭 flow offloading；否则接受精度下降换取转发性能。
+- 验证：本次为 ini 字段替换 + 文档改动，未触发构建；未提交。
+
 ### 2026-12-03：合并 upstream/main e6f909a（14 提交，11-19 ~ 12-01）
 
 - 上游要点：构建模块重构（package_source_updates.sh→source_sync.sh、新增 default_settings.sh/lib）、

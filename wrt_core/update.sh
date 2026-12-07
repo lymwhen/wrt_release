@@ -28,7 +28,7 @@ fi
 FEEDS_CONF="feeds.conf.default"
 GOLANG_REPO="https://github.com/sbwml/packages_lang_golang"
 GOLANG_BRANCH="27.x"
-THEME_SET="vantage"
+THEME_SET="maofan"
 LAN_ADDR="192.168.1.1"
 
 
@@ -112,7 +112,7 @@ stage_pre_install_source_fixes() {
     update_dockerman
     set_nginx_default_config
     update_uwsgi_limit_as
-    update_vantage
+    update_maofan
     update_wolplus
     update_nginx_ubus_module
     check_default_settings

@@ -1,0 +1,15 @@
+#!/bin/sh
+
+# 将 LuCI 默认主题指向 MaoFan（猫点饭）。
+# 构建时已移除 luci-theme-bootstrap 与其它主题包，出厂的
+# luci.main.mediaurlbase=/luci-static/bootstrap 会悬空，故在此显式激活 MaoFan。
+# 主题资源缺失时返回非 0，使 uci_apply_defaults 下次启动重试。
+
+[ -f /www/luci-static/maofan/cascade.css ] || exit 1
+[ -d /usr/share/ucode/luci/template/themes/maofan ] || exit 1
+
+uci -q set luci.themes.Maofan=/luci-static/maofan
+uci -q set luci.main.mediaurlbase=/luci-static/maofan
+uci -q commit luci
+
+exit 0
