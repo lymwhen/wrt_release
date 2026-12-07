@@ -253,6 +253,31 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 
 ## 变更记录
 
+### 2026-12-07：新增 994_enable_flow_offload，构建期强制开启流量卸载
+
+- 需求：性能优先。硬件加速必须开启，接受看板流量统计精度下降。
+- 问题定位：新固件 `/rom/etc/config/firewall` 已带上游新默认值 `flow_offloading=1 /
+  flow_offloading_hw=1`，但 `sysupgrade` 保留配置时 `/etc/config/firewall` 作为 conffile
+  沿用旧值 `0/0`，因此看板「流量加速」仍显示未开启。**改镜像默认值对保留配置刷机无效**。
+- 方案：新增 `wrt_core/files/uci-defaults/994_enable_flow_offload`，在 `uci_apply_defaults`
+  阶段主动把两个值抬到 1。uci-defaults 每次刷入后执行一次并自删，所以用户之后在 LuCI 里
+  手动关闭可以长期保持，不会被每次开机覆盖（这是不用 `etc/init.d/boot` 补丁的原因）。
+- 安全约束：脚本只升不降；`flow_offloading_hw` 仅在探测到硬件卸载后端
+  （`qca_ppe`/`qca_nss_drv`/`qca_ssdk`/`mtk_ppe`/`gsw_ipq8000`）时才置 1，避免无后端机型
+  因 flowtable `flags offload` 建不起来导致防火墙启动失败。探测时机安全：boot 序列中
+  `kmodloader` 先于 `uci_apply_defaults`。
+- 真机验证（RE-SS-01，r0-b516c96）：置 `0/0` 后执行脚本 -> `1/1`；重复执行幂等；
+  探测到 `qca_ppe`；开启后 `flowtable ft { ... flags offload; counter }` 建立，
+  fullcone 规则保留，网关/外网/DNS/HTTPS 全部正常，防火墙 running。
+- 同期发现：owrt 分支有线路径已由 NSS-ECM 切换为 PPE（新增 `qca-ppe-qos`、
+  `luci-app-qca-ppe-qos`，`/sys/module/qca_ppe` 为内核内建；不再有 `kmod-qca-nss-ecm`、
+  `kmod-qca-mcs`、`kmod-qca-nss-drv*`），内核 6.18.55 -> 6.18.60。
+  `/proc/kallsyms` 中 flow_offload 相关符号 49 个（含 `qca_ppe_cls_flower_stats`），
+  可确认 PPE 已注册 flowtable 卸载回调。
+- 未证实项：PPE 卸载后是否仍向 conntrack 回写字节计数。本机链路基本空闲，且测试机并不在这台路由器
+  LAN 侧（其默认路由指向另一网段的上级网关），无法制造受控转发流量，故未测得。
+  若看板速率明显低于实际，即为此项影响，属已接受的取舍。
+
 ### 2026-12-07：修复 MaoFan 源码构建丢失 init.d 可执行位
 
 - 现象：真机刷入 nowifi_mini 新固件后，看板流量统计全空，`/etc/init.d/maofan-collector status`

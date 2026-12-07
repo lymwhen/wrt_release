@@ -9,6 +9,7 @@ fix_default_set() {
 
     install -Dm544 "$BASE_PATH/files/uci-defaults/991_custom_settings" "$BUILD_DIR/package/base-files/files/etc/uci-defaults/991_custom_settings"
     install -Dm544 "$BASE_PATH/files/uci-defaults/993_set-maofan-theme" "$BUILD_DIR/package/base-files/files/etc/uci-defaults/993_set-maofan-theme"
+    install -Dm544 "$BASE_PATH/files/uci-defaults/994_enable_flow_offload" "$BUILD_DIR/package/base-files/files/etc/uci-defaults/994_enable_flow_offload"
     local wifi_defaults_path="$BUILD_DIR/package/base-files/files/etc/uci-defaults/992_set-wifi-uci.sh"
     if [[ "${BUILD_VARIANT:-}" == *nowifi* ]]; then
 		install -Dm544 "$BASE_PATH/files/uci-defaults/992_remove-wifi-uci.sh" "$BUILD_DIR/package/base-files/files/etc/uci-defaults/992_remove-wifi-uci.sh"

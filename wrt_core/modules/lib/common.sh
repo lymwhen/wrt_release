@@ -17,7 +17,7 @@ get_repo_root() {
 validate_runtime_files() {
     local file
     for file in uci-defaults/991_custom_settings uci-defaults/992_set-wifi-uci.sh \
-        uci-defaults/993_set-maofan-theme \
+        uci-defaults/993_set-maofan-theme uci-defaults/994_enable_flow_offload \
         init.d/smp_affinity sbin/cpuusage sbin/hnatusage sbin/nss_diag.sh \
         pbr/pbr.user.cmcc pbr/pbr.user.cmcc6 misc/tempinfo; do
         if [[ ! -f "$BASE_PATH/files/$file" ]]; then

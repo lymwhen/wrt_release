@@ -1,0 +1,29 @@
+#!/bin/sh
+
+# 性能优先：确保 flow offloading 处于开启状态。
+#
+# 背景：上游 owrt 分支的 firewall4 默认值已改为 flow_offloading=1 /
+# flow_offloading_hw=1，但 sysupgrade 保留配置时 /etc/config/firewall 是
+# conffile，会沿用旧固件里的 0/0，新默认值永远落不了地。故在首次启动阶段
+# 主动改写（uci_apply_defaults 在 kmodloader 之后运行，此时 /sys/module 已就绪）。
+#
+# 策略：只升不降，绝不把已开启的值改回关闭；硬件 flag 仅在探测到卸载后端时开启，
+# 避免无后端平台因 flowtable flags offload 无法建立而导致防火墙启动失败。
+
+sw="$(uci -q get firewall.@defaults[0].flow_offloading)"
+hw="$(uci -q get firewall.@defaults[0].flow_offloading_hw)"
+changed=0
+
+[ "$sw" = "1" ] || { uci set firewall.@defaults[0].flow_offloading=1; changed=1; }
+
+if [ "$hw" != "1" ]; then
+	backend=0
+	for m in qca_ppe qca_nss_drv qca_ssdk mtk_ppe gsw_ipq8000; do
+		[ -e "/sys/module/$m" ] && { backend=1; break; }
+	done
+	[ "$backend" = "1" ] && { uci set firewall.@defaults[0].flow_offloading_hw=1; changed=1; }
+fi
+
+[ "$changed" = "1" ] && uci commit firewall
+
+exit 0

@@ -36,6 +36,7 @@ install_pbr_cmcc
 check_install uci-defaults/991_custom_settings package/base-files/files/etc/uci-defaults/991_custom_settings 544
 check_install uci-defaults/992_set-wifi-uci.sh package/base-files/files/etc/uci-defaults/992_set-wifi-uci.sh 544
 check_install uci-defaults/993_set-maofan-theme package/base-files/files/etc/uci-defaults/993_set-maofan-theme 544
+check_install uci-defaults/994_enable_flow_offload package/base-files/files/etc/uci-defaults/994_enable_flow_offload 544
 check_install init.d/smp_affinity target/linux/qualcommax/base-files/etc/init.d/smp_affinity 755
 check_install sbin/cpuusage target/linux/qualcommax/base-files/sbin/cpuusage 755
 check_install sbin/hnatusage target/linux/mediatek/filogic/base-files/sbin/cpuusage 755
@@ -43,7 +44,7 @@ check_install sbin/nss_diag.sh package/kernel/mac80211/files/nss_diag.sh 755
 check_install pbr/pbr.user.cmcc package/feeds/packages/pbr/files/usr/share/pbr/pbr.user.cmcc 644
 check_install pbr/pbr.user.cmcc6 package/feeds/packages/pbr/files/usr/share/pbr/pbr.user.cmcc6 644
 check_install misc/tempinfo package/emortal/autocore/files/tempinfo 600
-echo "PASS: ten runtime files retain their installed content and modes"
+echo "PASS: eleven runtime files retain their installed conelevent and modes"
 
 REPO_URL=https://github.com/VIKINGYFY/immortalwrt.git
 REPO_BRANCH=owrt
