@@ -88,6 +88,7 @@ GitHub Actions 的手动构建也提供 `add_fragments` 与 `remove_fragments` �
 | SuperGateway | S20M | `supergateway_s20m_immwrt` |
 | Nokia | XG-040G-MD UBI | `nokia_040g_immwrt` |
 | Philips / SY | LY1800、Y6010 - LiBwrt | `philips_ly1800_libwrt` |
+| ZTE | ZXHN F7015TV3（电信版）- ZWRT | `zte_zx27913x_zwrt` |
 | x86 | X64 | `x64_immwrt` |
 
 示例：
@@ -109,8 +110,8 @@ GitHub Actions 的手动构建也提供 `add_fragments` 与 `remove_fragments` �
 
 构建时会按顺序组合配置：
 
-1. 设备专用 `.config`
-2. `wrt_core/deconfig/common/compile_base.config`（始终生效，不可作为 fragment 名传入或移除）
+1. `wrt_core/deconfig/common/compile_base.config`（始终生效，不可作为 fragment 名传入或移除）
+2. 设备专用 `.config`（可按需用 `=n` 覆盖 `compile_base.config` 中的单项配置）
 3. `wrt_core/deconfig/common/<name>.config` 中的有效配置片段
 
 默认片段由 `compilecfg/*.ini` 的 `CONFIG_FRAGMENTS` 指定：
@@ -131,7 +132,7 @@ GitHub Actions 的手动构建也提供 `add_fragments` 与 `remove_fragments` �
 https://github.com/kenzok8/small-package.git
 ```
 
-HomeProxy、AdGuardHome LuCI 和 TCPing 直接从各自指定仓库同步，不再先取 small-package 再覆盖。HomeProxy 和 AdGuardHome 保留浅克隆 Git 元数据，供 LuCI 生成版本；CUPS 依赖修正在最终 feeds 索引更新前完成。
+AdGuardHome LuCI 和 TCPing 直接从各自指定仓库同步，不再先取 small-package 再覆盖。AdGuardHome 保留浅克隆 Git 元数据，供 LuCI 生成版本；CUPS 依赖修正在最终 feeds 索引更新前完成。
 
 相关增删和同步逻辑位于 `wrt_core/update.sh` 编排的 `wrt_core/modules/` 静态阶段。配置片段只选择 Kconfig，不负责 clone 仓库、修改 feeds 或安装 feeds。
 

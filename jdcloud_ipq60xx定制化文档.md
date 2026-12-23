@@ -253,6 +253,47 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 
 ## 变更记录
 
+### 2026-12-23：合并 upstream/main 2340a1b（21 提交，12-04 ~ 12-22）
+
+- **上游要点**：
+  - `9598227` 移除 legacy `smp_affinity` IRQ 覆盖（qualcommax 保留上游 qca-nss-drv 原生亲和性），
+    本项目同步删除 `wrt_core/files/init.d/smp_affinity` 与 `update_affinity_script` 引用；
+  - `d61d70b` 重构 Wi-Fi 默认值下发：VIKINGYFY owrt 改经 mac80211.uc 生成的
+    `10-wifi-detect --hotplug <新建radio列表>` 钩子调用 `/usr/libexec/992_set-wifi-uci.sh`，
+    并以零模糊补丁注入 mac80211.uc；本项目 nowifi 互刷所需的 `ensure_wifi_config` 与
+    自定义保护 `has_custom_wifi` 守卫并入新流程（hotplug 模式仅在 created 列表内且射频就绪时下发，
+    非 hotplug 模式保留自定义 SSID/加密检测跳过覆盖）；
+  - `537fae9` 配置装配顺序翻转为 compile_base → 机型 config → 片段（机型覆盖 base），
+    mini 版的 `=n` 精简仍生效，`tests/build_config.sh` 契约测试 PASS；
+  - `74d1594` pbr/luci-app-pbr 成对同步 OpenWrt master 快照；`9a97834` OAF 改直连 OpenAppFilter 源
+    并新增 `oaf-default-off.patch` 默认关闭补丁；`8df5dc9` usteer 应用替换为 usteer-plus；
+  - `a63e08b`/`1101e39` 新增 zte_zx27913x_zwrt 机型与 ZWRT 主题清理（有 `is_zwrt_build` 守卫，不影响本机）；
+  - `d87d0ed` CI 预编译 Rust host 工具复用（新增 wrt_core/ci/*，仅 CI 侧）。
+- **软件包增加**：
+  - `autocore`：compile_base 新增。immortalwrt 自带核心调度/温度采集组件，本项目 tempinfo
+    覆盖逻辑本就依赖其存在，风险低；
+  - `luci-app-usteer-plus`：nss/nssppe 片段新增，无线 AP 引导管理，替代旧 usteer，与 MaoFan 主题无冲突；
+  - `block-mount`/`kmod-fs-ext4`：usb/emmc 片段新增，挂载管理依赖，随上游。
+- **软件包减少**：
+  - `mii-tool`、`xl2tpd`：上游从机型 config 集中清理后，完整版（nssppe 片段链）不再包含。
+    xl2tpd 仍保留在 nss 片段中，mini 版不受影响；如需完整版 L2TP 客户端可经 `add_fragments`
+    或机型 config 显式加回；
+  - `init.d/smp_affinity`：上游删除，qualcommax IRQ 分布改由内核/NSS 驱动默认管理。
+- **冲突解决**（15 个双方改动文件，7 处内容冲突 + 1 处 modify/delete）：
+  - `tests/runtime_files.sh`：取上游全新 owrt fixture 套件，保留本地 993/994 check_install 与 maofan 文案；
+  - `compile_base.config`：采纳上游 autocore/adguardhome/xz-utils，保留本地 easytier 移出（仅 mini 启用）与 MaoFan 定制；
+  - `992_set-wifi-uci.sh`：上游 hotplug created-list 流程 × 本地 ensure_wifi_config/has_custom_wifi 融合；
+  - `luci_fixes.sh`：保留本地 MaoFan 清理（含 data/stun 路径），并入上游 ZWRT 守卫块；
+    上游 `update_vantage` 已不在合并树被调用，vantage 迁移补丁维持删除（modify/delete 取删除）；
+  - `source_sync.sh`：本地 `update_wolplus`/`build_wolplus_rdp_login` 与上游 `update_pbr` 双保留，update.sh 阶段表已同时调用；
+  - `lib/common.sh` validate 清单：随上游删 smp_affinity，保留 993/994。
+- **验证**：全部 shell `bash -n` 通过；`build_config/oaf/pbr_sync/tempinfo/wifi_defaults/feed_sync/runtime_files`
+  测试在 Git Bash + Linux 权限模拟下全 PASS（覆盖 owrt mac80211.uc 补丁、legacy hook 移除、993/994 安装校验）。
+  `repo_safety` 因 MSYS 把 /tmp 规范化为盘符路径而失败，合并前 HEAD 同样失败，属既有环境差异，预期 Linux CI 通过。
+- **风险提示**：`d61d70b` 改变了无线默认值下发时机（首刷 radio 生成后即经 hotplug 钩子配置），
+  建议下个构建周期真机验证亚瑟 AX1800 Pro / RE-CS-02 首刷与 nowifi↔wifi 互刷场景；
+  `sysupgrade` 保留配置刷机不受影响（992 已配置过则跳过）。
+
 ### 2026-12-07：新增 994_enable_flow_offload，构建期强制开启流量卸载
 
 - 需求：性能优先。硬件加速必须开启，接受看板流量统计精度下降。

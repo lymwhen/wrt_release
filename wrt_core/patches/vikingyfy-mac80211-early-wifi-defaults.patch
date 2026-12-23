@@ -1,0 +1,21 @@
+--- a/package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc
++++ b/package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc
+@@ -67 +67 @@
+-	let commit;
++	let created = [];
+@@ -253 +253 @@
+-			commit = true;
++			push(created, name);
+@@ -257 +257 @@
+-	if (commit) {
++	if (length(created)) {
+@@ -268 +268,8 @@
+-	return 0;
++	if (length(created)) {
++		let cmd = [ '/usr/libexec/992_set-wifi-uci.sh', '--hotplug' ];
++		push(cmd, ...created);
++		let rc = system(cmd);
++		if (rc != 0)
++			warn(`Failed to apply local Wi-Fi defaults (exit ${rc})\n`);
++	}
++	return 0;

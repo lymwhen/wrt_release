@@ -66,21 +66,6 @@ remove_something_nss_kmod() {
     fi
 }
 
-update_affinity_script() {
-    if is_vikingyfy_owrt_build; then
-        echo "保留 VIKINGYFY owrt 原生 IRQ affinity。"
-        return 0
-    fi
-
-    local affinity_script_dir="$BUILD_DIR/target/linux/qualcommax"
-
-    if [ -d "$affinity_script_dir" ]; then
-        find "$affinity_script_dir" -name "set-irq-affinity" -exec rm -f {} \;
-        find "$affinity_script_dir" -name "smp_affinity" -exec rm -f {} \;
-        install -Dm755 "$BASE_PATH/files/init.d/smp_affinity" "$affinity_script_dir/base-files/etc/init.d/smp_affinity"
-    fi
-}
-
 update_ath11k_fw() {
     local makefile="$BUILD_DIR/package/firmware/ath11k-firmware/Makefile"
     local ipq60_target="$BUILD_DIR/target/linux/qualcommax/ipq60xx/target.mk"
@@ -223,10 +208,9 @@ EOF
 
 fix_openssl_ktls() {
     local config_in="$BUILD_DIR/package/libs/openssl/Config.in"
-    if [ -f "$config_in" ]; then
+    if [ -f "$config_in" ] && grep -qE '^[[:space:]]*select PACKAGE_kmod-tls[[:space:]]*$' "$config_in"; then
         echo "正在更新 OpenSSL kTLS 配置..."
-        sed -i 's/select PACKAGE_kmod-tls/depends on PACKAGE_kmod-tls/g' "$config_in"
-        sed -i '/depends on PACKAGE_kmod-tls/a\\tdefault y if PACKAGE_kmod-tls' "$config_in"
+        sed -i 's/^\([[:space:]]*\)select PACKAGE_kmod-tls[[:space:]]*$/\1depends on PACKAGE_kmod-tls\n\1default y if PACKAGE_kmod-tls/' "$config_in"
     fi
 }
 

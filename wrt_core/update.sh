@@ -86,7 +86,6 @@ stage_pre_install_source_fixes() {
 
     update_default_lan_addr
     remove_something_nss_kmod
-    update_affinity_script
     update_ath11k_fw
     change_cpuusage
     add_ax6600_led
@@ -102,12 +101,12 @@ stage_pre_install_source_fixes() {
     update_mosdns_deconfig
     fix_netwiz_permissions
     update_oaf_deconfig
-    add_timecontrol
     add_quickfile
     update_lucky
     fix_rust_compile_error
     update_smartdns
     update_mwan3_fw4
+    update_pbr
     update_diskman
     update_dockerman
     set_nginx_default_config
@@ -117,7 +116,6 @@ stage_pre_install_source_fixes() {
     update_nginx_ubus_module
     check_default_settings
     install_opkg_distfeeds
-    fix_easytier_mk
     remove_attendedsysupgrade
     fix_kconfig_recursive_dependency
     fix_nf_conntrack_bridge_package_split
@@ -133,7 +131,6 @@ stage_post_install_package_fixes() {
     # 这里处理已安装到 package/feeds/* 的包和最终一致性检查。
     verify_custom_feed_installed_paths
     docker_stack_sync_nftables_compat "$BUILD_DIR" "0"
-    fix_easytier_lua
     update_script_priority
     update_geoip
     fix_openssl_ktls
@@ -141,7 +138,6 @@ stage_post_install_package_fixes() {
     fix_netfilter_kmod_clash
     fix_quectel_cm
     install_pbr_cmcc
-    fix_pbr_ip_forward
 }
 
 main() {

@@ -55,17 +55,6 @@ add_ax6600_led() {
     fi
 }
 
-add_timecontrol() {
-    local timecontrol_dir="$BUILD_DIR/package/luci-app-timecontrol"
-    local repo_url="https://github.com/sirpdboy/luci-app-timecontrol.git"
-    rm -rf "$timecontrol_dir" 2>/dev/null
-    echo "正在添加 luci-app-timecontrol..."
-    if ! git_retry clone --depth 1 "$repo_url" "$timecontrol_dir"; then
-        echo "错误：从 $repo_url 克隆 luci-app-timecontrol 仓库失败" >&2
-        exit 1
-    fi
-}
-
 update_smartdns() {
     local SMARTDNS_REPO="https://github.com/ZqinKing/openwrt-smartdns.git"
     local SMARTDNS_DIR="$BUILD_DIR/feeds/packages/net/smartdns"
@@ -347,4 +336,37 @@ update_wolplus() {
     build_wolplus_rdp_login "$dst_path"
 
     echo "luci-app-wolplus 更新完成"
+}
+
+update_pbr() {
+    local pbr_dir="$BUILD_DIR/feeds/packages/net/pbr"
+    local luci_pbr_dir="$BUILD_DIR/feeds/luci/applications/luci-app-pbr"
+    local pbr_repo="https://github.com/openwrt/packages.git"
+    local luci_repo="https://github.com/openwrt/luci.git"
+    local upstream_branch="master"
+
+    if [ ! -d "$pbr_dir" ] && [ ! -d "$luci_pbr_dir" ]; then
+        return 0
+    fi
+
+    echo "正在成对同步上游 OpenWrt master 最新快照版 PBR 与 LuCI 界面..."
+    if ! sync_sparse_packages_to_feed_dir \
+        "$pbr_repo" \
+        "$upstream_branch" \
+        "$BUILD_DIR/feeds/packages" \
+        "openwrt/packages" \
+        "net/pbr"; then
+        echo "错误：同步 pbr 到 $upstream_branch 分支失败" >&2
+        return 1
+    fi
+
+    if ! sync_sparse_packages_to_feed_dir \
+        "$luci_repo" \
+        "$upstream_branch" \
+        "$BUILD_DIR/feeds/luci" \
+        "openwrt/luci" \
+        "applications/luci-app-pbr"; then
+        echo "错误：同步 luci-app-pbr 到 $upstream_branch 分支失败" >&2
+        return 1
+    fi
 }
