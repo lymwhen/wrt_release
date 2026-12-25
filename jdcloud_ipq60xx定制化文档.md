@@ -253,6 +253,27 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 
 ## 变更记录
 
+### 2026-12-26：跟进 upstream/main c9596d2 并改用上游 SmartDNS feed
+
+- **上游跟进**：无冲突合并 `493207c`、`c9596d2` 两项 NetWiz 修复（跳过 DHCP 触发的 DNS 重启、
+  跳过自动代理检查与重启），本次不涉及软件包增减。
+- **SmartDNS 根因**：`immortalwrt/packages` 的 `3a9f8b5d` 已删除 `lang/rust`，
+  改由 OpenWrt 核心提供 `tools/rust`、`include/rust-values.mk` 与 `include/rust-package.mk`；
+  旧 `ZqinKing/openwrt-smartdns`（`0dde11d6`，2026-12-16）仍在 Makefile 第 35 行
+  include 已删除的 `feeds/packages/lang/rust/rust-package.mk`，导致 nowifi_mini CI 在
+  `package/feeds/packages/smartdns/compile` 阶段失败。
+- **处理方式**：`update_smartdns()` 不再用旧 fork 覆盖上游 feed，保留
+  `immortalwrt/packages/net/smartdns` 的核心 Rust 构建方式，仅继续安装本项目
+  `100-smartdns-optimize.patch`；`luci-app-smartdns` 仍按原方式从 pymumu 上游同步。
+  已验证该补丁可直接应用于 feed 当前 SmartDNS `48.5` 源码。
+
+**软件包名称**: `smartdns`
+**作用**: 本地 DNS 服务，提供分流、缓存、DNS over HTTPS/TLS 等能力
+**风险点**: 软件包本身不增减，但源码跟踪由 ZqinKing 固定提交改为 immortalwrt feed 的
+  `Release 48.5` 打包；当前三个 jdcloud 变体均未启用可选的 `smartdns-ui`，
+  基础 SmartDNS 与 LuCI 集成功能路径保持不变
+**可能的冲突**: 若后续启用 `smartdns-ui`，需单独验证核心 Rust 工具链下的 UI 构建与安装路径
+
 ### 2026-12-23：合并 upstream/main 2340a1b（21 提交，12-04 ~ 12-22）
 
 - **上游要点**：
