@@ -257,6 +257,9 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 
 - **上游跟进**：无冲突合并 `493207c`、`c9596d2` 两项 NetWiz 修复（跳过 DHCP 触发的 DNS 重启、
   跳过自动代理检查与重启），本次不涉及软件包增减。
+- **NetWiz 补丁适配**：上游新补丁按精简 fixture 的空白行编写，实际
+  `huchd0/luci-app-netwiz` 源码对应行带尾随空格，首次 CI 在 `netwiz_dev` hunk 失败；
+  已按实际源码重新生成补丁，并同时通过真实源码 dry-run 与 `tests/netwiz.sh`。
 - **SmartDNS 根因**：`immortalwrt/packages` 的 `3a9f8b5d` 已删除 `lang/rust`，
   改由 OpenWrt 核心提供 `tools/rust`、`include/rust-values.mk` 与 `include/rust-package.mk`；
   旧 `ZqinKing/openwrt-smartdns`（`0dde11d6`，2026-12-16）仍在 Makefile 第 35 行
