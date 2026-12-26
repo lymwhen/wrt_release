@@ -59,6 +59,27 @@ fix_airoha_npu_luci_mk() {
     done < <(find "$package_dir" -type f -name Makefile -print0)
 }
 
+write_easytier_version_file() {
+    local target_dir="$1"
+    local version="$2"
+    local target_file="$target_dir/version.mk"
+    local tmp_file
+
+    if ! mkdir -p "$target_dir"; then
+        return 1
+    fi
+
+    tmp_file=$(mktemp "$target_dir/.version.mk.XXXXXX") || return 1
+    if ! printf '# Generated from GitHub latest stable EasyTier release.\nEASYTIER_VERSION=%s\n' "$version" >"$tmp_file"; then
+        rm -f "$tmp_file"
+        return 1
+    fi
+    if ! mv -f "$tmp_file" "$target_file"; then
+        rm -f "$tmp_file"
+        return 1
+    fi
+}
+
 register_local_feed_source() {
     local custom_feed_dir="$1"
     local feeds_path="$2"
@@ -78,6 +99,7 @@ install_custom_feed() {
     local custom_feed_dir
     local custom_feed_worktree_dir
     local custom_feed_name
+    local easytier_version
 
     local base_custom_feed_packages=(
         xray-core xray-plugin dns2tcp dns2socks haproxy hysteria \
@@ -86,14 +108,13 @@ install_custom_feed() {
         v2dat adguardhome \
         taskd luci-lib-xterm luci-lib-taskd \
         lucky luci-app-lucky luci-app-amlogic \
-        easytier luci-app-easytier \
         cups luci-app-cupsd
     )
     local required_feed_dirs=(
         cups tcping v2ray-geodata luci-lib-taskd
         luci-app-netwiz luci-app-adguardhome luci-app-mosdns geo2txt
         luci-app-passwall
-        oaf open-app-filter luci-app-oaf lucky luci-app-lucky luci-app-easytier
+        oaf open-app-filter luci-app-oaf lucky luci-app-lucky easytier luci-app-easytier
         luci-app-emmc-health luci-app-airoha-npu luci-app-usteer-plus
     )
     local custom_feed_sources=()
@@ -116,6 +137,7 @@ install_custom_feed() {
     custom_feed_sources=(
         "Openwrt-Passwall/openwrt-passwall-packages|https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git|main|tcping"
         "kenzok8/small-package|https://github.com/kenzok8/small-package.git||${base_custom_feed_packages[*]}"
+        "EasyTier/luci-app-easytier|https://github.com/EasyTier/luci-app-easytier.git|main|easytier luci-app-easytier"
         "destan19/OpenAppFilter|https://github.com/destan19/OpenAppFilter.git|master|oaf open-app-filter luci-app-oaf"
         "huchd0/luci-app-netwiz|https://github.com/huchd0/luci-app-netwiz.git|master|luci-app-netwiz"
         "sbwml/luci-app-mosdns|https://github.com/sbwml/luci-app-mosdns.git|v5|mosdns luci-app-mosdns geo2txt"
@@ -126,6 +148,11 @@ install_custom_feed() {
     custom_feed_name=$(get_custom_feed_name)
     custom_feed_dir=$(get_custom_feed_source_dir)
     custom_feed_worktree_dir=$(get_custom_feed_worktree_dir)
+
+    if ! easytier_version=$(resolve_latest_stable_release_version "EasyTier/EasyTier"); then
+        echo "错误：无法确定 EasyTier 最新正式版本。" >&2
+        return 1
+    fi
 
     if [ -d "$custom_feed_dir" ]; then
         echo "清理旧的自定义 feed 目录..."
@@ -177,6 +204,22 @@ install_custom_feed() {
         rm -rf "$custom_feed_dir"
         return 1
     fi
+
+    if [ ! -f "$custom_feed_dir/easytier/Makefile" ] ||
+       { [ ! -f "$custom_feed_dir/luci-app-easytier/Makefile" ] &&
+         [ ! -f "$custom_feed_dir/luci-app-easytier/luci-app-easytier/Makefile" ]; }; then
+        echo "错误：EasyTier 官方仓库缺少预期的包 Makefile。" >&2
+        rm -rf "$custom_feed_dir"
+        return 1
+    fi
+
+    if ! write_easytier_version_file "$custom_feed_dir" "$easytier_version" ||
+       ! write_easytier_version_file "$custom_feed_dir/luci-app-easytier" "$easytier_version"; then
+        echo "错误：无法写入 EasyTier 正式版本文件。" >&2
+        rm -rf "$custom_feed_dir"
+        return 1
+    fi
+    echo "EasyTier 已选择 GitHub 最新正式版本：$easytier_version"
 
     register_local_feed_source "$custom_feed_dir" "$feeds_path"
 

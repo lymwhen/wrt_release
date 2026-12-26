@@ -58,6 +58,32 @@ sync_sparse_packages_to_feed_dir() {
     fi
 }
 
+resolve_latest_stable_release_version() {
+    local repository="$1"
+    local latest_url="https://github.com/${repository}/releases/latest"
+    local effective_url
+    local version
+
+    if [[ ! "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+        printf '错误：非法 GitHub 仓库标识：%s\n' "$repository" >&2
+        return 1
+    fi
+
+    if ! effective_url=$(curl_retry -fsSL -o /dev/null -w '%{url_effective}' "$latest_url"); then
+        printf '错误：无法获取 %s 的最新正式版本\n' "$repository" >&2
+        return 1
+    fi
+
+    # GitHub 的 /releases/latest 排除草稿与预发布；再用严格语义化版本拒绝异常标签。
+    if [[ ! "$effective_url" =~ ^https://github\.com/[^/]+/[^/]+/releases/tag/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+        printf '错误：无法从 GitHub 正式版本地址解析稳定版本：%s\n' "$effective_url" >&2
+        return 1
+    fi
+
+    version="${BASH_REMATCH[1]}"
+    printf '%s\n' "$version"
+}
+
 sync_repo_root_package_to_feed_dir() {
     local repo_url="$1"
     local repo_branch="$2"

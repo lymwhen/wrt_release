@@ -65,15 +65,19 @@ wrt_release/
 1. **kenzok8/small-package** - 第三方软件包集合
    - 科学上网：xray-core、sing-box、hysteria、naiveproxy 等
    - 广告过滤：adguardhome
-   - 工具：ddns-go、cups、easytier 等
+   - 工具：ddns-go、cups 等
    - LuCI 应用：luci-app-adguardhome、luci-app-ddns-go 等
 
-2. **sbwml/luci-app-mosdns** - MosDNS DNS 工具
-3. **Openwrt-Passwall/openwrt-passwall** - Passwall 科学上网工具
-4. **nikkinikki-org/OpenWrt-nikki** - Nikki 科学上网工具
-5. **adminchenyu/eMMC-Health** - eMMC 健康监控
-6. **huchd0/luci-app-netwiz** - 上游新增的网络向导（本项目按定制优先不引入）
-7. **rchen14b/luci-app-airoha-npu** - Airoha NPU 支持
+2. **EasyTier/luci-app-easytier** - EasyTier 官方核心包与 LuCI 应用
+   - 每次构建从 GitHub `/releases/latest` 获取最新正式版，严格接受 `vX.Y.Z`
+   - `/releases/latest` 排除草稿和预发布，解析结果再次拒绝 `rc`、`beta`、`nightly` 等标签
+
+3. **sbwml/luci-app-mosdns** - MosDNS DNS 工具
+4. **Openwrt-Passwall/openwrt-passwall** - Passwall 科学上网工具
+5. **nikkinikki-org/OpenWrt-nikki** - Nikki 科学上网工具
+6. **adminchenyu/eMMC-Health** - eMMC 健康监控
+7. **huchd0/luci-app-netwiz** - 上游新增的网络向导（本项目按定制优先不引入）
+8. **rchen14b/luci-app-airoha-npu** - Airoha NPU 支持
 
 ### 上游配置片段系统
 
@@ -252,6 +256,33 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
 ---
 
 ## 变更记录
+
+### 2026-12-26：EasyTier 改用官方 LuCI 仓库并自动跟踪最新正式版
+
+- **源码调整**：`easytier` 与 `luci-app-easytier` 不再从 `kenzok8/small-package`
+  获取，改由 `EasyTier/luci-app-easytier` 官方仓库的 `main` 分支稀疏同步；
+  两个包的启用配置和 `CONFIG_EASYTIER_INCLUDE_WEBCONSOLE=n` 保持不变。
+- **版本获取**：每次执行 `install_custom_feed()` 前访问
+  `https://github.com/EasyTier/EasyTier/releases/latest`。GitHub 该端点只返回
+  非草稿、非预发布的最新 Release，随后严格解析 `vX.Y.Z`，拒绝 `-rc`、
+  `-beta`、`nightly` 及异常标签。
+- **版本注入**：将解析结果写入 `custom_feed/version.mk` 与
+  `custom_feed/luci-app-easytier/version.mk`，使官方 Makefile 的
+  `EASYTIER_VERSION` 单一版本源在每次构建时指向最新正式版；当前构建结果为
+  `2.7.2`，后续新正式版无需修改本仓库即可自动跟进。
+- **一致性检查**：`required_feed_dirs` 与 `verify_custom_feed_installed_paths`
+  增加 `easytier`，防止官方源同步缺失或被其他 feed 覆盖时静默回退。
+- **验证**：按要求不执行本地构建测试；提交后直接触发 GitHub Actions 的
+  `jdcloud_ipq60xx_immwrt_nowifi_mini` 构建，以 CI 验证正式版解析、官方源同步、
+  包索引与固件产出。
+
+**软件包名称**: `easytier`、`luci-app-easytier`
+**作用**: 去中心化内网组网核心程序及其 LuCI 管理界面
+**风险点**: 软件包名称与启用配置不变，但源由第三方聚合仓库改为官方仓库，
+  且版本会随每次构建变化；若最新正式版引入不兼容参数或资源缺失，可能导致
+  构建或运行异常，需在发布前检查构建日志与真机服务状态
+**可能的冲突**: 不新增其他 EasyTier 包；`easytier-noweb` 未启用，现有
+  `CONFIG_EASYTIER_INCLUDE_WEBCONSOLE` 配置继续生效
 
 ### 2026-12-26：跟进 upstream/main c9596d2 并改用上游 SmartDNS feed
 
@@ -570,3 +601,4 @@ git commit
 - **上游项目**: https://github.com/ZqinKing/wrt_release.git
 - **immortalwrt**: https://github.com/VIKINGYFY/immortalwrt.git
 - **三方插件**: https://github.com/kenzok8/small-package.git
+- **EasyTier 官方 LuCI**: https://github.com/EasyTier/luci-app-easytier

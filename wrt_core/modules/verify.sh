@@ -6,7 +6,7 @@ verify_custom_feed_installed_paths() {
     local custom_feed_package_dir
     # install_feeds 后必须存在的 custom_feed 包路径。
     local required_package_dirs=(
-        tcping luci-app-adguardhome luci-app-mosdns luci-app-netwiz v2ray-geodata luci-app-easytier
+        tcping luci-app-adguardhome luci-app-mosdns luci-app-netwiz v2ray-geodata easytier luci-app-easytier
         luci-app-passwall luci-app-emmc-health luci-app-usteer-plus
     )
     local missing_package_dirs=()
