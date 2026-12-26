@@ -80,6 +80,43 @@ write_easytier_version_file() {
     fi
 }
 
+fix_easytier_version_include() {
+    local custom_feed_dir="$1"
+    local makefile
+    local -a makefiles=()
+
+    if [ -f "$custom_feed_dir/easytier/Makefile" ]; then
+        makefiles+=("$custom_feed_dir/easytier/Makefile")
+    fi
+    if [ -f "$custom_feed_dir/luci-app-easytier/luci-app-easytier/Makefile" ]; then
+        makefiles+=("$custom_feed_dir/luci-app-easytier/luci-app-easytier/Makefile")
+    elif [ -f "$custom_feed_dir/luci-app-easytier/Makefile" ]; then
+        makefiles+=("$custom_feed_dir/luci-app-easytier/Makefile")
+    fi
+
+    if [ ${#makefiles[@]} -eq 0 ]; then
+        echo "错误：未找到 EasyTier 官方包 Makefile。" >&2
+        return 1
+    fi
+
+    for makefile in "${makefiles[@]}"; do
+        if ! grep -q 'EASYTIER_VERSION' "$makefile"; then
+            echo "错误：EasyTier Makefile 不再使用 EASYTIER_VERSION：$makefile" >&2
+            return 1
+        fi
+        # OpenWrt 在读取 rules.mk 后，MAKEFILE_LIST 已指向 include/verbose.mk；
+        # 必须显式指向 custom_feed 根目录的 version.mk。
+        if ! sed -i '/^-include .*version\.mk$/c\-include $(TOPDIR)/custom_feed/version.mk' "$makefile"; then
+            echo "错误：无法修正 EasyTier Makefile 的版本包含路径：$makefile" >&2
+            return 1
+        fi
+        if ! grep -Fqx -- '-include $(TOPDIR)/custom_feed/version.mk' "$makefile"; then
+            echo "错误：EasyTier Makefile 版本包含路径校验失败：$makefile" >&2
+            return 1
+        fi
+    done
+}
+
 register_local_feed_source() {
     local custom_feed_dir="$1"
     local feeds_path="$2"
@@ -216,6 +253,10 @@ install_custom_feed() {
     if ! write_easytier_version_file "$custom_feed_dir" "$easytier_version" ||
        ! write_easytier_version_file "$custom_feed_dir/luci-app-easytier" "$easytier_version"; then
         echo "错误：无法写入 EasyTier 正式版本文件。" >&2
+        rm -rf "$custom_feed_dir"
+        return 1
+    fi
+    if ! fix_easytier_version_include "$custom_feed_dir"; then
         rm -rf "$custom_feed_dir"
         return 1
     fi

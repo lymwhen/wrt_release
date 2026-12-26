@@ -267,8 +267,9 @@ CONFIG_FRAGMENTS=nss_nowifi,proxy
   非草稿、非预发布的最新 Release，随后严格解析 `vX.Y.Z`，拒绝 `-rc`、
   `-beta`、`nightly` 及异常标签。
 - **版本注入**：将解析结果写入 `custom_feed/version.mk` 与
-  `custom_feed/luci-app-easytier/version.mk`，使官方 Makefile 的
-  `EASYTIER_VERSION` 单一版本源在每次构建时指向最新正式版；当前构建结果为
+  `custom_feed/luci-app-easytier/version.mk`，并修正官方 Makefile 中
+  `$(lastword $(MAKEFILE_LIST))` 在 OpenWrt 下误指向 `include/verbose.mk` 的
+  包含路径，显式改为 `$(TOPDIR)/custom_feed/version.mk`；当前构建结果为
   `2.7.2`，后续新正式版无需修改本仓库即可自动跟进。
 - **一致性检查**：`required_feed_dirs` 与 `verify_custom_feed_installed_paths`
   增加 `easytier`，防止官方源同步缺失或被其他 feed 覆盖时静默回退。
